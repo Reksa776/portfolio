@@ -8,9 +8,31 @@ const TOKEN_KEY = 'admin-token'
 
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()))
 
+// Pesan error bawaan Vercel Blob ("Failed to retrieve the client token") tidak
+// menjelaskan penyebabnya, jadi tanyakan langsung ke server.
+async function explainUploadError(err, token) {
+  if (!/client token/i.test(err.message)) return err.message
+  try {
+    const status = await fetch('/api/status').then((r) => r.json())
+    if (!status.blob) {
+      return 'Blob store belum terhubung (BLOB_READ_WRITE_TOKEN kosong). Buka Vercel → Storage → Blob → Connect ke project ini, lalu Redeploy.'
+    }
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ type: 'blob.generate-client-token', payload: { pathname: 'cek', clientPayload: 'cek' } }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.status === 401) return 'Sesi habis, silakan login ulang.'
+    return data.error && data.error !== 'Jenis file tidak dikenal' ? data.error : `Server upload membalas HTTP ${res.status}.`
+  } catch {
+    return 'API tidak bisa dihubungi. Kalau di lokal, jalankan `vercel dev`, bukan `npm run dev`.'
+  }
+}
+
 function emptyContent() {
   return {
-    profile: { photoUrl: '', cvUrl: '', cvName: '' },
+    profile: { photoUrl: '', cvUrl: '', cvName: '', faviconUrl: '' },
     experience: FALLBACK.experience.map((e) => ({ ...e, id: e.id || newId() })),
   }
 }
@@ -92,8 +114,9 @@ function FileCard({ title, hint, accept, kind, token, onUploaded, onAuthError, c
       })
       await onUploaded(blob, file)
     } catch (err) {
-      if (/login ulang|401/i.test(err.message)) onAuthError()
-      setError(err.message)
+      const message = await explainUploadError(err, token)
+      if (/login ulang/i.test(message)) onAuthError()
+      setError(message)
     } finally {
       setProgress(null)
     }
@@ -182,6 +205,11 @@ function Dashboard({ token, onLogout }) {
   const [content, setContent] = useState(null)
   const [saved, setSaved] = useState(null)
   const [status, setStatus] = useState({ type: 'idle', text: '' })
+  const [config, setConfig] = useState(null)
+
+  useEffect(() => {
+    fetch('/api/status').then((r) => r.json()).then(setConfig).catch(() => {})
+  }, [])
 
   useEffect(() => {
     fetchContent()
@@ -224,6 +252,15 @@ function Dashboard({ token, onLogout }) {
 
   return (
     <div className="admin-grid">
+      {config && !config.blob ? (
+        <div className="panel panel-wide notice">
+          <strong>Upload belum bisa dipakai.</strong>
+          <span>
+            Blob store belum terhubung ke project. Di Vercel buka <b>Storage → Create → Blob</b>, hubungkan ke
+            project ini (centang Production &amp; Preview), lalu <b>Deployments → Redeploy</b>. Blob gratis di plan Hobby.
+          </span>
+        </div>
+      ) : null}
       <FileCard
         title="Foto profil"
         hint="JPG, PNG, atau WebP. Maks 5 MB."
@@ -266,6 +303,32 @@ function Dashboard({ token, onLogout }) {
         ) : (
           <p className="muted small">Belum ada CV. Tombol "Download CV" di situs disembunyikan sampai kamu mengunggah satu.</p>
         )}
+      </FileCard>
+
+      <FileCard
+        title="Favicon"
+        hint="PNG persegi (512×512 ideal), SVG, atau ICO. Maks 1 MB."
+        accept="image/png,image/svg+xml,image/x-icon,.ico"
+        kind="favicon"
+        token={token}
+        onAuthError={expired}
+        onUploaded={(blob) => save({ ...content, profile: { ...content.profile, faviconUrl: blob.url } }, 'Favicon diperbarui.')}
+      >
+        <div className="favicon-preview">
+          <img src={content.profile.faviconUrl || '/favicon.svg'} alt="Favicon saat ini" />
+          <span className="muted small">
+            {content.profile.faviconUrl ? 'Favicon custom' : 'Masih memakai favicon bawaan'}
+          </span>
+          {content.profile.faviconUrl ? (
+            <button
+              className="icon-btn danger"
+              aria-label="Kembalikan favicon bawaan"
+              onClick={() => save({ ...content, profile: { ...content.profile, faviconUrl: '' } }, 'Favicon dikembalikan ke bawaan.')}
+            >
+              <Trash2 size={15} />
+            </button>
+          ) : null}
+        </div>
       </FileCard>
 
       <ExperienceEditor items={content.experience} onChange={(experience) => setContent((c) => ({ ...c, experience }))} />

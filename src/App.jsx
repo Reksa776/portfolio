@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowUpRight, Download, Moon, Sun, Plus, Minus } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowUpRight, Download, Menu, Minus, Moon, Plus, Sun, X } from 'lucide-react'
 import emailjs from '@emailjs/browser'
 import { PROFILE, PROJECTS, STACK, CERTS, PRINCIPLES, SOCIALS } from './data'
 import { useContent } from './lib/content'
 import { useTheme } from './lib/theme'
+import { useIntroDone } from './lib/intro'
 
 const Guestbook = lazy(() => import('./Guestbook.jsx'))
 
@@ -24,6 +25,8 @@ const NAV = [
 
 function Header({ theme, toggleTheme }) {
   const [scrolled, setScrolled] = useState(false)
+  const [open, setOpen] = useState(false)
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll()
@@ -31,40 +34,111 @@ function Header({ theme, toggleTheme }) {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  useEffect(() => {
+    if (!open) return
+    document.documentElement.classList.add('menu-open')
+    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    const onResize = () => window.innerWidth > 760 && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', onResize)
+    return () => {
+      document.documentElement.classList.remove('menu-open')
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [open])
+
   return (
-    <header className={`header ${scrolled ? 'is-scrolled' : ''}`}>
-      <div className="wrap header-inner">
-        <a href="#top" className="wordmark">
-          {PROFILE.name}
-        </a>
-        <nav className="nav">
-          {NAV.map(([id, label]) => (
-            <a key={id} href={`#${id}`}>{label}</a>
-          ))}
-        </nav>
-        <button className="icon-btn" onClick={toggleTheme} aria-label="Ganti tema">
-          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
-      </div>
-    </header>
+    <>
+      <header className={`header ${scrolled || open ? 'is-scrolled' : ''}`}>
+        <div className="wrap header-inner">
+          <a href="#top" className="wordmark" onClick={() => setOpen(false)}>
+            <span className="wordmark-full">{PROFILE.name}</span>
+            <span className="wordmark-short">Reksa<em>.</em></span>
+          </a>
+          <nav className="nav nav-desktop">
+            {NAV.map(([id, label]) => (
+              <a key={id} href={`#${id}`}>{label}</a>
+            ))}
+          </nav>
+          <button className="icon-btn" onClick={toggleTheme} aria-label="Ganti tema">
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <button
+            className="icon-btn menu-btn"
+            onClick={() => setOpen((o) => !o)}
+            aria-label={open ? 'Tutup menu' : 'Buka menu'}
+            aria-expanded={open}
+          >
+            {open ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+      </header>
+
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            className="mobile-menu"
+            initial={{ clipPath: 'inset(0 0 100% 0)' }}
+            animate={{ clipPath: 'inset(0 0 0% 0)' }}
+            exit={{ clipPath: 'inset(0 0 100% 0)' }}
+            transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
+          >
+            <nav className="wrap">
+              {NAV.map(([id, label], i) => (
+                <motion.a
+                  key={id}
+                  href={`#${id}`}
+                  onClick={() => setOpen(false)}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.15 + i * 0.05, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <span className="mono">{String(i + 1).padStart(2, '0')}</span>
+                  {label}
+                </motion.a>
+              ))}
+            </nav>
+            <motion.div
+              className="wrap mobile-menu-foot"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.4 }}
+            >
+              {SOCIALS.slice(0, 3).map((s) => (
+                <a key={s.name} href={s.href} target="_blank" rel="noreferrer">{s.name}</a>
+              ))}
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </>
   )
 }
 
+const ease = [0.22, 1, 0.36, 1]
+const heroItem = (ready, delay) => ({
+  initial: { opacity: 0, y: 28 },
+  animate: ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 },
+  transition: { duration: 0.9, ease, delay },
+})
+
 function Hero({ profile, current }) {
+  const ready = useIntroDone()
   return (
     <section className="hero wrap" id="top">
       <div className="hero-text">
-        <motion.p className="kicker" {...reveal}>
+        <motion.p className="kicker" {...heroItem(ready, 0.05)}>
           {PROFILE.roles.join(' · ')}
         </motion.p>
-        <motion.h1 className="display" {...reveal} transition={{ ...reveal.transition, delay: 0.05 }}>
+        <motion.h1 className="display" {...heroItem(ready, 0.12)}>
           I keep networks <em>running</em> and build the web apps that run on them.
         </motion.h1>
-        <motion.p className="lede" {...reveal} transition={{ ...reveal.transition, delay: 0.1 }}>
+        <motion.p className="lede" {...heroItem(ready, 0.22)}>
           Hands-on with IT support, network operations, and full-stack web development, from
           configuring a MikroTik on site to shipping a Next.js app.
         </motion.p>
-        <motion.div className="actions" {...reveal} transition={{ ...reveal.transition, delay: 0.15 }}>
+        <motion.div className="actions" {...heroItem(ready, 0.3)}>
           {profile.cvUrl ? (
             <a className="btn btn-primary" href={profile.cvUrl} target="_blank" rel="noreferrer">
               <Download size={16} /> Download CV
@@ -78,12 +152,18 @@ function Hero({ profile, current }) {
 
       <motion.figure
         className="portrait"
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+        initial={{ opacity: 0, clipPath: 'inset(100% 0 0 0)' }}
+        animate={ready ? { opacity: 1, clipPath: 'inset(0% 0 0 0)' } : undefined}
+        transition={{ duration: 1.1, ease: [0.76, 0, 0.24, 1], delay: 0.1 }}
       >
         <div className="portrait-frame">
-          <img src={profile.photoUrl} alt={`Portrait of ${PROFILE.name}`} />
+          <motion.img
+            src={profile.photoUrl}
+            alt={`Portrait of ${PROFILE.name}`}
+            initial={{ scale: 1.15 }}
+            animate={ready ? { scale: 1 } : undefined}
+            transition={{ duration: 1.6, ease, delay: 0.1 }}
+          />
         </div>
         {current ? (
           <figcaption>

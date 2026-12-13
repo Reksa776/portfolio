@@ -38,8 +38,12 @@ export function verifyToken(token) {
 }
 
 export function isAuthed(req) {
-  const h = req.headers.authorization || ''
-  return verifyToken(h.replace(/^Bearer\s+/i, ''))
+  try {
+    const h = req.headers.authorization || ''
+    return verifyToken(h.replace(/^Bearer\s+/i, ''))
+  } catch {
+    return false
+  }
 }
 
 export async function readContent() {
@@ -79,6 +83,7 @@ export function sanitize(input) {
       photoUrl: url(profile.photoUrl),
       cvUrl: url(profile.cvUrl),
       cvName: str(profile.cvName, 120),
+      faviconUrl: url(profile.faviconUrl),
     },
     experience: experience
       .map((e) => ({

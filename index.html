@@ -2,11 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>M. Reksa Maulidan — IT Support, NOC &amp; Web Developer</title>
     <meta name="description" content="M. Reksa Maulidan: IT support and network operations engineer who also builds web applications." />
     <meta name="theme-color" content="#faf9f5" />
-    <link rel="icon" type="image/png" href="/icon/icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icon/icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -20,8 +21,98 @@
         document.documentElement.dataset.theme = t
       } catch (e) {}
     </script>
+    <style>
+      /* Intro loader: inline supaya tampil sebelum bundle JS selesai diunduh */
+      #intro { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+        background: #faf9f5; color: #1f1e1d; transition: transform .9s cubic-bezier(.76,0,.24,1);
+        padding: 1.5rem; }
+      [data-theme='dark'] #intro { background: #1c1b19; color: #f0eee6; }
+      #intro.is-leaving { transform: translateY(-100%); }
+      #intro.is-leaving .intro-inner { opacity: 0; transform: translateY(-24px);
+        transition: opacity .4s ease, transform .6s cubic-bezier(.76,0,.24,1); }
+      .intro-inner { width: min(560px, 100%); }
+      .intro-name { font-family: 'Newsreader', Georgia, serif; font-weight: 400;
+        font-size: clamp(2.2rem, 9vw, 4.2rem); line-height: 1; letter-spacing: -.02em;
+        display: flex; flex-wrap: wrap; }
+      .intro-name .w { display: inline-flex; overflow: hidden; padding-bottom: .12em; margin-right: .25em; }
+      .intro-name .l { display: inline-block; transform: translateY(110%);
+        animation: intro-rise .9s cubic-bezier(.22,1,.36,1) forwards; }
+      .intro-name .w:last-child .l { font-style: italic; color: #d97757; }
+      .intro-meta { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1.75rem;
+        font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: .75rem;
+        letter-spacing: .05em; text-transform: uppercase; color: #73716b;
+        opacity: 0; animation: intro-fade .6s .5s ease forwards; }
+      [data-theme='dark'] .intro-meta { color: #9b988e; }
+      .intro-count { font-variant-numeric: tabular-nums; color: #d97757; }
+      .intro-bar { height: 1px; margin-top: .75rem; background: rgba(127,120,105,.25); overflow: hidden; }
+      .intro-bar i { display: block; height: 100%; width: 100%; background: #d97757;
+        transform-origin: left; transform: scaleX(0); }
+      @keyframes intro-rise { to { transform: translateY(0); } }
+      @keyframes intro-fade { to { opacity: 1; } }
+      html.intro-lock, html.intro-lock body { overflow: hidden; }
+    </style>
   </head>
   <body>
+    <div id="intro" aria-hidden="true">
+      <div class="intro-inner">
+        <div class="intro-name"></div>
+        <div class="intro-meta"><span>IT Support · NOC · Web</span><span class="intro-count">000</span></div>
+        <div class="intro-bar"><i></i></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var el = document.getElementById('intro')
+        var done = function () {
+          window.__introDone = true
+          document.documentElement.classList.remove('intro-lock')
+          window.dispatchEvent(new Event('intro:done'))
+        }
+        var skip = location.pathname.replace(/\/+$/, '') === '/admin' ||
+          sessionStorage.getItem('intro-seen') ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (skip) { el.remove(); done(); return }
+        sessionStorage.setItem('intro-seen', '1')
+        document.documentElement.classList.add('intro-lock')
+
+        // susun nama huruf per huruf
+        var nameEl = el.querySelector('.intro-name'), n = 0
+        'M. Reksa Maulidan'.split(' ').forEach(function (word) {
+          var w = document.createElement('span'); w.className = 'w'
+          word.split('').forEach(function (ch) {
+            var l = document.createElement('span'); l.className = 'l'; l.textContent = ch
+            l.style.animationDelay = (0.05 + n++ * 0.035) + 's'; w.appendChild(l)
+          })
+          nameEl.appendChild(w)
+        })
+
+        var bar = el.querySelector('.intro-bar i'), count = el.querySelector('.intro-count')
+        var start = performance.now(), MIN = 1400, MAX = 4500, ready = false, shown = 0
+        var fonts = document.fonts ? document.fonts.ready : Promise.resolve()
+        var loaded = new Promise(function (r) {
+          if (document.readyState === 'complete') r(); else addEventListener('load', r)
+        })
+        Promise.all([fonts, loaded]).then(function () { ready = true })
+
+        function tick(now) {
+          var t = now - start
+          // tahan di ~85% sampai halaman benar-benar siap
+          var cap = ready || t > MAX ? 100 : 85
+          var target = Math.min(cap, (t / MIN) * 100)
+          shown += (target - shown) * 0.12
+          if (cap === 100 && target >= 100 && shown > 99.5) shown = 100
+          bar.style.transform = 'scaleX(' + shown / 100 + ')'
+          count.textContent = String(Math.round(shown)).padStart(3, '0')
+          if (shown < 100) return requestAnimationFrame(tick)
+          setTimeout(function () {
+            el.classList.add('is-leaving')
+            setTimeout(done, 350)
+            setTimeout(function () { el.remove() }, 1000)
+          }, 180)
+        }
+        requestAnimationFrame(tick)
+      })()
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

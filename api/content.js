@@ -18,6 +18,7 @@ export default async function handler(req, res) {
       const old = previous.profile ?? {}
       if (old.photoUrl && old.photoUrl !== next.profile.photoUrl) await deleteBlobQuietly(old.photoUrl)
       if (old.cvUrl && old.cvUrl !== next.profile.cvUrl) await deleteBlobQuietly(old.cvUrl)
+      if (old.faviconUrl && old.faviconUrl !== next.profile.faviconUrl) await deleteBlobQuietly(old.faviconUrl)
 
       return res.status(200).json(next)
     }
