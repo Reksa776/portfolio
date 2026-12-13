@@ -152,11 +152,19 @@ function Hero({ profile, current }) {
 
       <motion.figure
         className="portrait"
-        initial={{ opacity: 0, clipPath: 'inset(100% 0 0 0)' }}
-        animate={ready ? { opacity: 1, clipPath: 'inset(0% 0 0 0)' } : undefined}
-        transition={{ duration: 1.1, ease: [0.76, 0, 0.24, 1], delay: 0.1 }}
+        initial={{ opacity: 0 }}
+        animate={ready ? { opacity: 1 } : undefined}
+        transition={{ duration: 0.6, delay: 0.1 }}
       >
-        <div className="portrait-frame">
+        <span className="portrait-label mono" aria-hidden="true">
+          Portrait · {new Date().getFullYear()}
+        </span>
+        <motion.div
+          className="portrait-frame"
+          initial={{ clipPath: 'inset(100% 0 0 0)' }}
+          animate={ready ? { clipPath: 'inset(0% 0 0 0)' } : undefined}
+          transition={{ duration: 1.1, ease: [0.76, 0, 0.24, 1], delay: 0.1 }}
+        >
           <motion.img
             src={profile.photoUrl}
             alt={`Portrait of ${PROFILE.name}`}
@@ -164,7 +172,7 @@ function Hero({ profile, current }) {
             animate={ready ? { scale: 1 } : undefined}
             transition={{ duration: 1.6, ease, delay: 0.1 }}
           />
-        </div>
+        </motion.div>
         {current ? (
           <figcaption>
             <span className="dot" /> Now: {current.role}, {current.company}
