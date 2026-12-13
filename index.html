@@ -1,11 +1,25 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="./icon/icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>M. Reksa Maulidan - IT and Web Dev</title>
-    <meta name="description" content="Fullstack Developer — building beautiful digital experiences" />
+    <title>M. Reksa Maulidan — IT Support, NOC &amp; Web Developer</title>
+    <meta name="description" content="M. Reksa Maulidan: IT support and network operations engineer who also builds web applications." />
+    <meta name="theme-color" content="#faf9f5" />
+    <link rel="icon" type="image/png" href="/icon/icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap"
+    />
+    <script>
+      try {
+        var t = localStorage.getItem('theme')
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,16 +1,39 @@
-# React + Vite
+# Portfolio — M. Reksa Maulidan
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite, di-deploy ke Vercel. Halaman publik di `/`, dashboard admin di `/admin`.
 
-Currently, two official plugins are available:
+## Dashboard `/admin`
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Bisa ganti **foto profil**, **upload CV (PDF)**, dan **tambah/edit/hapus/urutkan pengalaman kerja**.
+Semua tersimpan di **Vercel Blob** lewat serverless function di folder `api/`:
 
-## React Compiler
+| Endpoint            | Fungsi                                                        |
+| ------------------- | ------------------------------------------------------------- |
+| `POST /api/login`   | Cek `ADMIN_PASSWORD`, balikin token (berlaku 12 jam)          |
+| `GET /api/content`  | Data publik: foto, CV, pengalaman (`site/content.json`)       |
+| `PUT /api/content`  | Simpan data (butuh token). File lama yang diganti ikut dihapus |
+| `POST /api/upload`  | Token upload langsung dari browser ke Blob (butuh token)      |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+File di-upload langsung dari browser ke Blob, jadi tidak kena batas body 4,5 MB serverless function.
+Kalau data belum pernah disimpan, situs pakai isi bawaan di `src/data.js`.
 
-## Expanding the ESLint configuration
+## Setup di Vercel (sekali saja)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. Vercel → project → **Storage** → **Create** → **Blob** (akses *public*) → hubungkan ke project ini.
+   Ini otomatis menambah env `BLOB_READ_WRITE_TOKEN`.
+2. **Settings → Environment Variables**, tambahkan:
+   - `ADMIN_PASSWORD` — password untuk masuk `/admin` (pakai yang panjang).
+   - `ADMIN_SECRET` *(opsional)* — string acak untuk menandatangani token. Kalau kosong, pakai `ADMIN_PASSWORD`.
+3. Redeploy.
+
+## Development
+
+```bash
+npm install
+npm run dev        # hanya frontend; API tidak jalan, situs pakai data bawaan
+vercel env pull    # ambil env dari Vercel
+vercel dev         # frontend + API, untuk ngetes dashboard
+```
+
+Konten statis lain (proyek, sertifikat, toolkit, sosial media) ada di `src/data.js`.
+Buku tamu tetap pakai Firestore (`src/firebase.js`), form kontak pakai EmailJS.
